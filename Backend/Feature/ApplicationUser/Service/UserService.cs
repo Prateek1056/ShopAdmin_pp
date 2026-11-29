@@ -1,4 +1,6 @@
 
+using MongoDB.Bson;
+using MongoDB.Driver;
 using Net_Backend.Data;
 using Net_Backend.Feature.ApplicationUser.Dto.Request;
 using Net_Backend.Feature.ApplicationUser.Dto.Response;
@@ -100,6 +102,20 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                     x => x.Email == email
                 );
 
+                var users = new User
+                {
+                    Name = item.Name.Trim(),
+                    Email = email,
+                    Phone = item.ContactNumber.Trim(),
+                    PasswordHash = _passwordService.HashPassword(item.Password),
+                    Gender = item.Gender,
+                    Address = item.Address ?? new(),
+                    DateofBirth = item.DateofBirth ?? DateTime.MinValue,
+                    Role = item.Role,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
                 // CREATE
                 if (string.IsNullOrWhiteSpace(item.Id))
                 {
@@ -109,21 +125,9 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                     if (string.IsNullOrWhiteSpace(item.Password))
                         return response.ErrorResponse("Password is required.");
 
-                    var user = new User
-                    {
-                        Name = item.Name.Trim(),
-                        Email = email,
-                        Phone = item.ContactNumber.Trim(),
-                        PasswordHash = _passwordService.HashPassword(item.Password),
-                        Gender = item.Gender,
-                        Address = item.Address ?? new(),
-                        DateofBirth = item.DateofBirth ?? DateTime.MinValue,
-                        Role = item.Role,
-                        IsActive = true,
-                        IsDeleted = false
-                    };
 
-                    response.Data = await _userDB.AddAsync(user);
+
+                    response.Data = await _userDB.AddAsync(users);
                     response.Success = response.Data;
 
                     response.Message = response.Success
@@ -183,6 +187,11 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                         ? "User updated successfully"
                         : "Failed to update user.";
                 }
+
+                if (!ObjectId.TryParse(item?.Id, out _))
+                    await _userDB.AddAsync(user);
+                else
+                    await _userDB.UpdateAsync(user);
             }
             catch (Exception ex)
             {
@@ -202,15 +211,10 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                 if (string.IsNullOrWhiteSpace(id))
                     return response.ErrorResponse("Invalid user ID.");
 
-                var user = await _userDB.GetAsync(id);
+                var user = await _userDB.GetAsync(x => x.Id == id && !x.IsDeleted);
 
-                if (user == null || user.IsDeleted)
+                if (user == null)
                     return response.ErrorResponse("User not found.");
-
-                if (user.Id == RequestUser.UserId)
-                    return response.ErrorResponse(
-                        "You cannot delete your own account."
-                    );
 
                 if (user.Role == UserRole.Admin && user.IsActive)
                 {
@@ -226,15 +230,13 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                         );
                 }
 
-                user.IsDeleted = true;
-                user.IsActive = false;
+                if (await _userDB.UpdateAsync(id, Builders<User>.Update.Set(x => x.IsDeleted, true).Set(x => x.IsActive, false)))
+                    response.Success = true;
 
-                response.Data = await _userDB.UpdateAsync(user);
-                response.Success = response.Data;
-
-                response.Message = response.Success
-                    ? "User deleted successfully"
-                    : "Failed to delete user.";
+                response.Success?
+                    response.Message = "User deleted successfully."
+                :
+                    response.Message = "Failed to delete user.";
             }
             catch (Exception ex)
             {

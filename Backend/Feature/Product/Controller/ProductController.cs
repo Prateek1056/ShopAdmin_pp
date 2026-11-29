@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Net_Backend.Common;
@@ -26,6 +25,7 @@ namespace Net_Backend.Feature.Products.Controller
 
         // GET ALL PRODUCTS
         [AllowAnonymous]
+        [HttpGet]
         [HttpGet("GetAll")]
         public async Task<ApiResponse<List<ProductDto>>> GetAll()
         {
@@ -34,6 +34,7 @@ namespace Net_Backend.Feature.Products.Controller
 
         // GET PRODUCT BY ID
         [AllowAnonymous]
+        [HttpGet("{id}")]
         [HttpGet("GetById/{id}")]
         public async Task<ApiResponse<ProductDto>> GetById(string id)
         {
@@ -41,7 +42,9 @@ namespace Net_Backend.Feature.Products.Controller
         }
 
         // CREATE OR UPDATE PRODUCT
+        [HttpPost]
         [HttpPost("Save")]
+        [HttpPost("Update")]
         public async Task<ApiResponse<bool>> Save(
             [FromBody] SaveProductRequestDto item)
         {
@@ -67,6 +70,7 @@ namespace Net_Backend.Feature.Products.Controller
 
         // SOFT DELETE PRODUCT
         [HttpPost("Delete")]
+        [HttpDelete("{id}")]
         public async Task<ApiResponse<bool>> Delete(
             [FromBody] DeleteProductRequestDto item)
         {

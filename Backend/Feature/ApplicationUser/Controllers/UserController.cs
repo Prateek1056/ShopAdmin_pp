@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 using Net_Backend.Common;
 using Net_Backend.Data;
 using Net_Backend.Feature.ApplicationUser.Dto.Request;
@@ -30,25 +31,39 @@ namespace Net_Backend.Feature.ApplicationUser.Controller
         }
 
         // GET ALL USERS
-        [HttpGet]
         [HttpGet("GetAll")]
         public async Task<ApiResponse<List<UserDto>>> GetAll()
         {
-            return await _userService.GetAllAsync();
+            var response = new ApiResponse<List<UserDto>>();
+            try
+            {
+                response = await _userService.GetAllAsync();
+            }
+            catch (Exception ex)
+            {
+                response.AddError(ex.Message);
+            }
+            return response;
         }
 
         // GET USER BY ID
-        [HttpGet("{id}")]
         [HttpGet("GetById/{id}")]
         public async Task<ApiResponse<UserDto>> GetById(string id)
         {
-            return await _userService.GetByIdAsync(id);
+            var response = new ApiResponse<UserDto>();
+            try
+            {
+                if (!ObjectId.TryParse(id, out _))
+                    return response.ErrorResponse("Invalid user ID format.");
+            }
+            catch (Exception ex)
+            {
+                response.AddError(ex.Message);
+            }
+            return response;
         }
 
-        // CREATE OR UPDATE USER
-        [HttpPost]
         [HttpPost("Save")]
-        [HttpPost("Update")]
         public async Task<ApiResponse<bool>> Save(
             [FromBody] SaveUserRequest item)
         {

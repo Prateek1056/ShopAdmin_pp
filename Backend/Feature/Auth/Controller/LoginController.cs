@@ -83,7 +83,7 @@ namespace Net_Backend.Feature.Auth.Controller
 
         [AllowAnonymous]
         [HttpPost("refresh")]
-        public async Task<IActionResult> Refresh()
+        public async Task<ApiResponse<bool>> Refresh()
         {
             var refreshToken =
                 Request.Cookies["refreshToken"];
