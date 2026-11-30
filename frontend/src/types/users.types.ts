@@ -21,6 +21,7 @@ export interface AddressDto {
   addressLine1: string;
   addressLine2: string;
   city: string;
+  district: string;
   state: string;
   country: string;
   pinCode: string;

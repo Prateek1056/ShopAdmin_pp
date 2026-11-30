@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import { useGetUsers, useSaveUser } from "../../Services/user.services";
@@ -10,6 +11,7 @@ import {
   Alert,
   Button,
   Card,
+  DatePicker,
   Drawer,
   Form,
   Input,
@@ -21,6 +23,7 @@ import {
   Tag,
 } from "antd";
 
+import type { Dayjs } from "dayjs";
 import type { TableColumnsType } from "antd";
 
 type AddUserFormValues = {
@@ -29,6 +32,15 @@ type AddUserFormValues = {
   contactNumber: string;
   password: string;
   role: UserRole;
+  gender: Gender;
+  dateofBirth: Dayjs | null;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  district: string;
+  state: string;
+  country: string;
+  pinCode: string;
 };
 
 const deleteUser = {
@@ -93,7 +105,6 @@ const columns: TableColumnsType<UserDto> = [
         <Tag color="error">Inactive</Tag>
       ),
   },
-
   {
     title: "Action",
     key: "action",
@@ -115,7 +126,6 @@ const columns: TableColumnsType<UserDto> = [
           <Button
             type="text"
             icon={<DeleteOutlined />}
-            onClick={() => message.info(`Delete user ${user.name}`)}
           />
         </Popconfirm>
       </Space>
@@ -137,7 +147,12 @@ function Users() {
   // React Query hooks from user.services.ts
   const saveUserMutation = useSaveUser();
 
-  const { data: users = [], isLoading, isError, error } = useGetUsers();
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    error,
+  } = useGetUsers();
 
   const filteredUsers = users.filter((user) => {
     const search = searchText.toLowerCase();
@@ -161,15 +176,17 @@ function Users() {
       password: values.password,
       role: values.role,
 
-      gender: Gender.Undefined,
-      dateofBirth: null,
+      gender: values.gender,
+      dateofBirth: values.dateofBirth?.format("YYYY-MM-DD") ?? null,
+
       address: {
-        addressLine1: "",
-        addressLine2: "",
-        city: "",
-        state: "",
-        country: "",
-        pinCode: "",
+        addressLine1: values.addressLine1 ?? "",
+        addressLine2: values.addressLine2 ?? "",
+        city: values.city ?? "",
+        district: values.district ?? "",
+        state: values.state ?? "",
+        country: values.country ?? "",
+        pinCode: values.pinCode ?? "",
       },
     };
 
@@ -182,7 +199,7 @@ function Users() {
       setIsDrawerOpen(false);
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : "Failed to create user.",
+        error instanceof Error ? error.message : "Failed to create user."
       );
     }
   };
@@ -303,12 +320,15 @@ function Users() {
           onFinish={handleAddUser}
           initialValues={{
             role: UserRole.User,
+            gender: Gender.Undefined,
           }}
         >
           <Form.Item
             label="Full Name"
             name="name"
-            rules={[{ required: true, message: "Please enter the full name." }]}
+            rules={[
+              { required: true, message: "Please enter the full name." },
+            ]}
           >
             <Input placeholder="Enter full name" />
           </Form.Item>
@@ -343,6 +363,52 @@ function Users() {
             ]}
           >
             <Input.Password placeholder="Enter password" />
+          </Form.Item>
+
+          <Form.Item label="Gender" name="gender">
+            <Select
+              placeholder="Select gender"
+              options={[
+                { label: "Male", value: Gender.Male },
+                { label: "Female", value: Gender.Female },
+              ]}
+            />
+          </Form.Item>
+
+          <Form.Item label="Date of Birth" name="dateofBirth">
+            <DatePicker
+              style={{ width: "100%" }}
+              placeholder="Select date of birth"
+              format="DD-MM-YYYY"
+            />
+          </Form.Item>
+
+          <Form.Item label="Address Line 1" name="addressLine1">
+            <Input placeholder="House number, street" />
+          </Form.Item>
+
+          <Form.Item label="Address Line 2" name="addressLine2">
+            <Input placeholder="Area, landmark (optional)" />
+          </Form.Item>
+
+          <Form.Item label="City" name="city">
+            <Input placeholder="Enter city" />
+          </Form.Item>
+
+          <Form.Item label="District" name="district">
+            <Input placeholder="Enter district" />
+          </Form.Item>
+
+          <Form.Item label="State" name="state">
+            <Input placeholder="Enter state" />
+          </Form.Item>
+
+          <Form.Item label="Country" name="country">
+            <Input placeholder="Enter country" />
+          </Form.Item>
+
+          <Form.Item label="PIN Code" name="pinCode">
+            <Input placeholder="Enter PIN code" maxLength={10} />
           </Form.Item>
 
           <Form.Item
