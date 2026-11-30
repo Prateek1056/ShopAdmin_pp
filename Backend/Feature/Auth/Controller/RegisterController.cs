@@ -8,7 +8,7 @@ using Net_Backend.Utilities;
 
 namespace Net_Backend.Feature.Auth.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/register")]
     [ApiController]
     public class RegisterController : ApiControllerBase
     {

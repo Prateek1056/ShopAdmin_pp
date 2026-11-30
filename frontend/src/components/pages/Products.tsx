@@ -1,12 +1,22 @@
 
 import {
   Alert,
+  Drawer,
   Image,
+  Input,
   Spin,
   Table,
+  Space,
+  Select,
+  Flex,
+  Card,
   Tag,
   Typography,
 } from "antd";
+
+import { SearchOutlined } from "@ant-design/icons";
+
+import { useState } from "react";
 
 import type { TableProps } from "antd";
 
@@ -20,6 +30,9 @@ function Products() {
     isError,
     error,
   } = useProducts();
+
+  const [search , setSearch] = useState("");
+  const [categoryFilter , setCategoryFilter] = useState<string | "all">("all");
 
   const columns: TableProps<Product>["columns"] = [
     {
@@ -103,22 +116,28 @@ function Products() {
   }
 
   return (
-    <>
-
-      <Typography.Text type="secondary">
-        Total Products: {products?.length ?? 0}
-      </Typography.Text>
-
-      <Table<Product>
-        columns={columns}
-        dataSource={products ?? []}
-        rowKey="id"
-        pagination={false}
-        scroll={{ x: true , y:"Calc(100vh - 300px)"}}
-        style={{transform: "translateY(20px)"}}
-      />
-    </>
-  );
+    <Flex>
+      <Card>
+        <Flex>
+          <Space> 
+            <Input
+              placeholder="Search Products"
+              prefix={<SearchOutlined />}
+              allowClear
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: 200 }}
+            />
+            <Select/>
+            <select/>
+          </Space>
+          <button>Add New Product</button>
+        </Flex>
+      </Card>
+      <Card></Card>
+      <Drawer></Drawer>
+    </Flex>
+    );
 }
 
 export default Products;

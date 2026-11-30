@@ -209,13 +209,9 @@ namespace Net_Backend.Data
             if (string.IsNullOrEmpty(userId))
             {
                 if (document.GetType().Name == "User" && !string.IsNullOrEmpty(document.Id))
-                {
                     userId = document.Id;
-                }
                 else
-                {
                     userId = null;
-                }
             }
 
             if (string.IsNullOrEmpty(userName))

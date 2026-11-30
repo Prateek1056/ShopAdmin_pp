@@ -1,5 +1,4 @@
 
-using MongoDB.Bson;
 using MongoDB.Driver;
 using Net_Backend.Data;
 using Net_Backend.Feature.ApplicationUser.Dto.Request;
@@ -25,19 +24,18 @@ namespace Net_Backend.Feature.ApplicationUser.Service
         }
 
         // GET ALL USERS
-        public async Task<ApiResponse<List<UserDto>>> GetAllAsync()
+        public async Task<ApiResponse<List<UserDto>>> GetAllAsync(UserRole role, string search)
         {
             var response = new ApiResponse<List<UserDto>>();
 
             try
             {
-                var users = await _userDB.GetAllAsync(
-                    x => !x.IsDeleted
-                );
+                var users = await _userDB.GetAllAsync(x => role == UserRole.Undefinded || x.Role == role);
 
-                response.Data = users.Select(x => MapToDto(x)).ToList();
+                response.Data = [.. users.Select(MapToDto)];
                 response.Success = true;
                 response.Message = "Users retrieved successfully";
+
             }
             catch (Exception ex)
             {
@@ -102,20 +100,6 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                     x => x.Email == email
                 );
 
-                var users = new User
-                {
-                    Name = item.Name.Trim(),
-                    Email = email,
-                    Phone = item.ContactNumber.Trim(),
-                    PasswordHash = _passwordService.HashPassword(item.Password),
-                    Gender = item.Gender,
-                    Address = item.Address ?? new(),
-                    DateofBirth = item.DateofBirth ?? DateTime.MinValue,
-                    Role = item.Role,
-                    IsActive = true,
-                    IsDeleted = false
-                };
-
                 // CREATE
                 if (string.IsNullOrWhiteSpace(item.Id))
                 {
@@ -125,9 +109,13 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                     if (string.IsNullOrWhiteSpace(item.Password))
                         return response.ErrorResponse("Password is required.");
 
+                    var user = MapToUser(item);
 
+                    user.PasswordHash = _passwordService.HashPassword(item.Password);
+                    user.IsActive = true;
+                    user.IsDeleted = false;
 
-                    response.Data = await _userDB.AddAsync(users);
+                    response.Data = await _userDB.AddAsync(user);
                     response.Success = response.Data;
 
                     response.Message = response.Success
@@ -165,13 +153,7 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                             );
                     }
 
-                    user.Name = item.Name.Trim();
-                    user.Email = email;
-                    user.Phone = item.ContactNumber.Trim();
-                    user.Gender = item.Gender;
-                    user.Address = item.Address ?? new();
-                    user.DateofBirth = item.DateofBirth ?? user.DateofBirth;
-                    user.Role = item.Role;
+                    MapToUser(item, user);
 
                     // Only change password when a new one is provided.
                     if (!string.IsNullOrWhiteSpace(item.Password))
@@ -188,10 +170,6 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                         : "Failed to update user.";
                 }
 
-                if (!ObjectId.TryParse(item?.Id, out _))
-                    await _userDB.AddAsync(user);
-                else
-                    await _userDB.UpdateAsync(user);
             }
             catch (Exception ex)
             {
@@ -230,13 +208,18 @@ namespace Net_Backend.Feature.ApplicationUser.Service
                         );
                 }
 
-                if (await _userDB.UpdateAsync(id, Builders<User>.Update.Set(x => x.IsDeleted, true).Set(x => x.IsActive, false)))
-                    response.Success = true;
+                var deleted = await _userDB.UpdateAsync(
+                    id,
+                    Builders<User>.Update
+                        .Set(x => x.IsDeleted, true)
+                        .Set(x => x.IsActive, false)
+                );
 
-                response.Success?
-                    response.Message = "User deleted successfully."
-                :
-                    response.Message = "Failed to delete user.";
+                response.Success = deleted;
+                response.Data = deleted;
+                response.Message = deleted
+                    ? "User deleted successfully."
+                    : "Failed to delete user.";
             }
             catch (Exception ex)
             {
@@ -246,9 +229,26 @@ namespace Net_Backend.Feature.ApplicationUser.Service
             return response;
         }
 
+        // REQUEST DTO TO USER ENTITY
+        private User MapToUser(SaveUserRequest item, User? user = null)
+        {
+            user ??= new User();
+
+            user.Name = item.Name.Trim();
+            user.Email = item.Email.Trim().ToLowerInvariant();
+            user.Phone = item.ContactNumber.Trim();
+            user.Gender = item.Gender;
+            user.Address = item.Address ?? new();
+            user.DateofBirth = item.DateofBirth ?? user.DateofBirth;
+            user.Role = item.Role;
+
+            return user;
+        }
+
         // ENTITY TO RESPONSE DTO
         private static UserDto MapToDto(User user)
         {
+
             return new UserDto
             {
                 Id = user.Id ?? string.Empty,

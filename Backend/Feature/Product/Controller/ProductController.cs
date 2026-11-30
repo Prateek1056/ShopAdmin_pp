@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 using Net_Backend.Common;
 using Net_Backend.Data;
 using Net_Backend.Feature.ApplicationUser.Model;
@@ -10,22 +11,22 @@ using Net_Backend.Utilities;
 
 namespace Net_Backend.Feature.Products.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/Product")]
     [Authorize(Roles = nameof(UserRole.Admin))]
-    [ApiController]
     public class ProductController : ApiControllerBase
     {
         private readonly ProductServices _productServices;
 
-        public ProductController(DBConfiguration dbConfig)
+        public ProductController(
+            DBConfiguration dbConfig,
+            ProductServices productServices)
             : base(dbConfig)
         {
-            _productServices = new ProductServices(dbConfig);
+            _productServices = productServices;
         }
 
         // GET ALL PRODUCTS
         [AllowAnonymous]
-        [HttpGet]
         [HttpGet("GetAll")]
         public async Task<ApiResponse<List<ProductDto>>> GetAll()
         {
@@ -34,64 +35,56 @@ namespace Net_Backend.Feature.Products.Controller
 
         // GET PRODUCT BY ID
         [AllowAnonymous]
-        [HttpGet("{id}")]
         [HttpGet("GetById/{id}")]
         public async Task<ApiResponse<ProductDto>> GetById(string id)
         {
+            var response = new ApiResponse<ProductDto>();
+
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Invalid product ID.");
+
             return await _productServices.GetByIdAsync(id);
         }
 
         // CREATE OR UPDATE PRODUCT
-        [HttpPost]
         [HttpPost("Save")]
-        [HttpPost("Update")]
         public async Task<ApiResponse<bool>> Save(
-            [FromBody] SaveProductRequestDto item)
+            [FromBody] SaveProductRequestDto? item)
         {
             var response = new ApiResponse<bool>();
 
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
+            if (!ValidateModelState(response))
+                return response;
 
-                if (item == null)
-                    return response.ErrorResponse("Invalid product data.");
+            if (item == null)
+                return response.ErrorResponse("Invalid product data.");
 
-                response = await _productServices.SaveAsync(item);
-            }
-            catch (Exception ex)
+            if (!string.IsNullOrWhiteSpace(item.Id) &&
+                !ObjectId.TryParse(item.Id, out _))
             {
-                response.AddError(ex.Message);
+                return response.ErrorResponse("Invalid product ID.");
             }
 
-            return response;
+            return await _productServices.SaveAsync(item);
         }
 
         // SOFT DELETE PRODUCT
         [HttpPost("Delete")]
-        [HttpDelete("{id}")]
         public async Task<ApiResponse<bool>> Delete(
-            [FromBody] DeleteProductRequestDto item)
+            [FromBody] DeleteProductRequestDto? item)
         {
             var response = new ApiResponse<bool>();
 
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
+            if (!ValidateModelState(response))
+                return response;
 
-                if (item == null)
-                    return response.ErrorResponse("Invalid product data.");
+            if (item == null)
+                return response.ErrorResponse("Invalid product data.");
 
-                response = await _productServices.DeleteAsync(item.Id);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
+            if (!ObjectId.TryParse(item.Id, out _))
+                return response.ErrorResponse("Invalid product ID.");
 
-            return response;
+            return await _productServices.DeleteAsync(item.Id);
         }
     }
 }

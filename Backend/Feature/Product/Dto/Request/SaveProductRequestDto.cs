@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 
 namespace Net_Backend.Feature.Products.Dto.Request
@@ -26,6 +25,6 @@ namespace Net_Backend.Feature.Products.Dto.Request
 
         public string? ImageUrl { get; set; }
 
-        public bool IsActive { get; set; } = true;
+        public bool? IsActive { get; set; }
     }
 }

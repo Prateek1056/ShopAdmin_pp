@@ -12,7 +12,7 @@ using Net_Backend.Utilities;
 
 namespace Net_Backend.Feature.ApplicationUser.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/User")]
     [Authorize(Roles = nameof(UserRole.Admin))]
     [ApiController]
     public class UserController : ApiControllerBase
@@ -37,7 +37,7 @@ namespace Net_Backend.Feature.ApplicationUser.Controller
             var response = new ApiResponse<List<UserDto>>();
             try
             {
-                response = await _userService.GetAllAsync();
+                response = await _userService.GetAllAsync(UserRole.Admin, string.Empty);
             }
             catch (Exception ex)
             {
@@ -55,6 +55,8 @@ namespace Net_Backend.Feature.ApplicationUser.Controller
             {
                 if (!ObjectId.TryParse(id, out _))
                     return response.ErrorResponse("Invalid user ID format.");
+
+                return await _userService.GetByIdAsync(id);
             }
             catch (Exception ex)
             {

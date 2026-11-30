@@ -11,7 +11,7 @@ using Net_Backend.Utilities;
 
 namespace Net_Backend.Feature.ApplicationUser.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/Profile")]
     [Authorize]
     [ApiController]
     public class ProfileController : ApiControllerBase

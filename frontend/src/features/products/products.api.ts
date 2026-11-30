@@ -1,35 +1,31 @@
-
 import { ApiUtility } from "../../lib/apiUtility";
 
 import type {
   Product,
-  CreateProductRequestDto,
-  UpdateProductRequestDto,
+  SaveProductRequestDto,
   DeleteProductRequestDto,
 } from "./products.types";
 
+// GET ALL PRODUCTS
 export const getProducts = async (): Promise<Product[]> => {
   return ApiUtility.get<Product[]>("/Product/GetAll");
 };
 
+// GET PRODUCT BY ID
 export const getProductById = async (
   id: string,
 ): Promise<Product> => {
-  return ApiUtility.get<Product>(`/Product/${id}`);
+  return ApiUtility.get<Product>(`/Product/GetById/${id}`);
 };
 
-export const createProduct = async (
-  request: CreateProductRequestDto,
+// CREATE OR UPDATE PRODUCT
+export const saveProduct = async (
+  request: SaveProductRequestDto,
 ): Promise<boolean> => {
-  return ApiUtility.post<boolean>("/Product", request);
+  return ApiUtility.post<boolean>("/Product/Save", request);
 };
 
-export const updateProduct = async (
-  request: UpdateProductRequestDto,
-): Promise<boolean> => {
-  return ApiUtility.post<boolean>("/Product/Update", request);
-};
-
+// DELETE PRODUCT
 export const deleteProduct = async (
   request: DeleteProductRequestDto,
 ): Promise<boolean> => {

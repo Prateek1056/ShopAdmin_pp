@@ -59,6 +59,7 @@ namespace Net_Backend.Feature.ApplicationUser.Model
 
     public enum UserRole
     {
+        Undefinded = 0,
         User = 1,
         Admin = 2,
     }

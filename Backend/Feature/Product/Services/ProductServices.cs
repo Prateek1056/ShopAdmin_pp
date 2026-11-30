@@ -1,4 +1,3 @@
-
 using Net_Backend.Data;
 using Net_Backend.Feature.Products.Dto.Request;
 using Net_Backend.Feature.Products.Dto.Response;
@@ -34,16 +33,13 @@ namespace Net_Backend.Feature.Products.Services
                     x => !x.IsDeleted && (isAdmin || x.IsActive)
                 );
 
-                response.Data = products.Select(
-                    product => MapToDto(product)
-                ).ToList();
-
+                response.Data = products.Select(MapToDto).ToList();
                 response.Success = true;
                 response.Message = "Products retrieved successfully";
             }
             catch (Exception ex)
             {
-                response.AddError(ex.Message);
+                response.AddError(ex);
             }
 
             return response;
@@ -74,7 +70,7 @@ namespace Net_Backend.Feature.Products.Services
             }
             catch (Exception ex)
             {
-                response.AddError(ex.Message);
+                response.AddError(ex);
             }
 
             return response;
@@ -119,21 +115,10 @@ namespace Net_Backend.Feature.Products.Services
                 // CREATE PRODUCT
                 if (string.IsNullOrWhiteSpace(item.Id))
                 {
-                    var product = new Product
-                    {
-                        Name = item.Name.Trim(),
-                        Description = item.Description ?? string.Empty,
-                        Price = item.Price,
-                        Category = item.Category.Trim(),
-                        StockQuantity = item.StockQuantity,
-                        ImageUrl = item.ImageUrl ?? string.Empty,
-                        IsActive = item.IsActive,
-                        IsDeleted = false
-                    };
+                    var product = MapToProduct(item);
 
                     response.Data = await _productDB.AddAsync(product);
                     response.Success = response.Data;
-
                     response.Message = response.Success
                         ? "Product created successfully"
                         : "Failed to create product.";
@@ -144,21 +129,12 @@ namespace Net_Backend.Feature.Products.Services
                     var product = await _productDB.GetAsync(item.Id);
 
                     if (product == null || product.IsDeleted)
-                        return response.ErrorResponse(
-                            "Product not found."
-                        );
+                        return response.ErrorResponse("Product not found.");
 
-                    product.Name = item.Name.Trim();
-                    product.Description = item.Description ?? string.Empty;
-                    product.Price = item.Price;
-                    product.Category = item.Category.Trim();
-                    product.StockQuantity = item.StockQuantity;
-                    product.ImageUrl = item.ImageUrl ?? string.Empty;
-                    product.IsActive = item.IsActive;
+                    MapToProduct(item, product);
 
                     response.Data = await _productDB.UpdateAsync(product);
                     response.Success = response.Data;
-
                     response.Message = response.Success
                         ? "Product updated successfully"
                         : "Failed to update product.";
@@ -166,7 +142,7 @@ namespace Net_Backend.Feature.Products.Services
             }
             catch (Exception ex)
             {
-                response.AddError(ex.Message);
+                response.AddError(ex);
             }
 
             return response;
@@ -197,17 +173,34 @@ namespace Net_Backend.Feature.Products.Services
 
                 response.Data = await _productDB.UpdateAsync(product);
                 response.Success = response.Data;
-
                 response.Message = response.Success
                     ? "Product deleted successfully"
                     : "Failed to delete product.";
             }
             catch (Exception ex)
             {
-                response.AddError(ex.Message);
+                response.AddError(ex);
             }
 
             return response;
+        }
+
+        // REQUEST DTO TO ENTITY
+        private static Product MapToProduct(
+            SaveProductRequestDto item,
+            Product? product = null)
+        {
+            product ??= new Product();
+
+            product.Name = item.Name.Trim();
+            product.Description = item.Description ?? string.Empty;
+            product.Price = item.Price;
+            product.Category = item.Category.Trim();
+            product.StockQuantity = item.StockQuantity;
+            product.ImageUrl = item.ImageUrl ?? string.Empty;
+            product.IsActive = item.IsActive ?? product.IsActive;
+
+            return product;
         }
 
         // CHECK ADMIN ROLE

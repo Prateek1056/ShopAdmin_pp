@@ -10,14 +10,12 @@ import {
 } from "./products.queries";
 
 import {
-  createProduct,
-  updateProduct,
+  saveProduct,
   deleteProduct,
 } from "./products.api";
 
 import type {
-  CreateProductRequestDto,
-  UpdateProductRequestDto,
+  SaveProductRequestDto,
   DeleteProductRequestDto,
 } from "./products.types";
 
@@ -33,29 +31,13 @@ export function useProductById(id: string) {
   return useQuery(productByIdQueryOptions(id));
 }
 
-// POST: Create Product
-export function useCreateProduct() {
+// POST: Create or Update Product
+export function useSaveProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: CreateProductRequestDto) =>
-      createProduct(request),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [queryKeys.PRODUCTS],
-      });
-    },
-  });
-}
-
-// POST: Update Product
-export function useUpdateProduct() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (request: UpdateProductRequestDto) =>
-      updateProduct(request),
+    mutationFn: (request: SaveProductRequestDto) =>
+      saveProduct(request),
 
     onSuccess: () => {
       queryClient.invalidateQueries({

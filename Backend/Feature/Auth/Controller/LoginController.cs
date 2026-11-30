@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Net_Backend.Common;
 using Net_Backend.Data;
@@ -13,7 +12,7 @@ using Net_Backend.Feature.ApplicationUser.Model;
 
 namespace Net_Backend.Feature.Auth.Controller
 {
-    [Route("api/[controller]")]
+    [Route("api/login")]
     [ApiController]
     public class LoginController : ApiControllerBase
     {
@@ -85,35 +84,41 @@ namespace Net_Backend.Feature.Auth.Controller
         [HttpPost("refresh")]
         public async Task<ApiResponse<bool>> Refresh()
         {
-            var refreshToken =
-                Request.Cookies["refreshToken"];
+            var response = new ApiResponse<bool>();
 
-            var tokens = await _authServices.RefreshAsync(
-                refreshToken
-            );
-
-            if (tokens == null)
+            try
             {
-                DeleteAuthCookies();
+                var refreshToken =
+                    Request.Cookies["refreshToken"];
 
-                var response = new ApiResponse<bool>
+                var tokens = await _authServices.RefreshAsync(
+                    refreshToken
+                );
+
+                if (tokens == null)
                 {
-                    Success = false,
-                    Message = "Invalid or expired refresh token.",
-                    Data = false
-                };
+                    DeleteAuthCookies();
 
-                return Unauthorized(response);
+                    response.Success = false;
+                    response.Message = "Invalid or expired refresh token.";
+                    response.Data = false;
+                    return response;
+                }
+
+                SetAuthCookies(tokens);
+
+                response.Success = true;
+                response.Message = "Token refreshed successfully.";
+                response.Data = true;
+            }
+            catch (Exception ex)
+            {
+                response.Success = false;
+                response.Data = false;
+                response.AddError(ex);
             }
 
-            SetAuthCookies(tokens);
-
-            return Ok(new ApiResponse<bool>
-            {
-                Success = true,
-                Message = "Token refreshed successfully.",
-                Data = true
-            });
+            return response;
         }
 
         [AllowAnonymous]

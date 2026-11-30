@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Net_Backend.Data;
 
@@ -14,23 +13,25 @@ namespace Net_Backend.Feature.Products.Entity
 
         public string Category { get; set; } = string.Empty;
 
-        public int StockQuantity { get; set; } = 0;
+        public int StockQuantity { get; set; }
 
         public string ImageUrl { get; set; } = string.Empty;
 
         public bool IsActive { get; set; } = true;
 
-        public bool IsDeleted { get; set; } = false;
+        public bool IsDeleted { get; set; }
     }
 
     public class ProductDb : RecordDB<Product>
     {
         public ProductDb(DBConfiguration dbConfig)
-            : base(dbConfig, null)
+            : this(dbConfig, null)
         {
         }
 
-        public ProductDb(DBConfiguration dbConfig, ClaimsPrincipal? user)
+        public ProductDb(
+            DBConfiguration dbConfig,
+            ClaimsPrincipal? user)
             : base(dbConfig, user)
         {
         }
