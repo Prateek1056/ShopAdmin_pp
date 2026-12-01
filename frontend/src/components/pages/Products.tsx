@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Alert,
   Button,
-  Card,
   Drawer,
   Form,
   Image,
@@ -14,7 +13,6 @@ import {
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
 } from "antd";
@@ -37,6 +35,9 @@ import type {
   SaveProductRequestDto,
 } from "../../features/products/products.types";
 
+import ManagementToolbar from "../common/ManagementToolbar";
+import ManagementTable from "../common/ManagementTable";
+
 type ProductFormValues = {
   name: string;
   description: string;
@@ -49,11 +50,13 @@ type ProductFormValues = {
 
 function Products() {
   const [searchText, setSearchText] = useState("");
+
   const [categoryFilter, setCategoryFilter] = useState<
     string | undefined
   >();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
   const [editingProductId, setEditingProductId] = useState<
     string | null
   >(null);
@@ -127,10 +130,12 @@ function Products() {
   const handleAddProduct = () => {
     setEditingProductId(null);
     form.resetFields();
+
     form.setFieldsValue({
       stockQuantity: 0,
       isActive: true,
     });
+
     setIsDrawerOpen(true);
   };
 
@@ -292,83 +297,35 @@ function Products() {
         />
       )}
 
-      {/* Search and Filters */}
-      <Card
-        style={{
-          borderRadius: 8,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-          border: "1px solid #bcbac5;",
-        }}
-        styles={{ body: { padding: 12 } }}
-      >
-        <Space
-          style={{
-            width: "100%",
-            justifyContent: "space-between",
-          }}
-          wrap
-        >
-          <Space wrap>
-            <Input.Search
-              placeholder="Search by product name"
-              allowClear
-              style={{ width: 300 }}
-              value={searchText}
-              onChange={(event) =>
-                setSearchText(event.target.value)
-              }
-            />
-
-            <Button
-              type="primary"
-              onClick={handleAddProduct}
-              icon={<span>+</span>}
-            >
-              Add New Product
-            </Button>
-          </Space>
-
+      {/* Reusable Toolbar */}
+      <ManagementToolbar
+        searchValue={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search by product name"
+        actionLabel="Add New Product"
+        onAction={handleAddProduct}
+        filter={
           <Select
             placeholder="Filter by category"
             allowClear
             style={{ width: 180 }}
             value={categoryFilter}
-            onChange={(value) => setCategoryFilter(value)}
+            onChange={setCategoryFilter}
             options={categories.map((category) => ({
               label: category,
               value: category,
             }))}
           />
-        </Space>
-      </Card>
+        }
+      />
 
-      {/* Products Table */}
-      <Card
-        style={{
-          borderRadius: 8,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-          border: "1px solid #bcbac5;",
-        }}
-        styles={{ body: { padding: 12 } }}
-      >
-        <Table<Product>
-          rowKey="id"
-          styles={{
-            header: {
-              cell: { backgroundColor: "#f5f5f5" },
-            },
-          }}
-          columns={columns}
-          dataSource={filteredProducts}
-          loading={isLoading}
-          pagination={{
-            defaultPageSize: 10,
-            showSizeChanger: true,
-            pageSizeOptions: ["5", "10", "20", "50"],
-          }}
-          scroll={{ x: true, y: "calc(100vh - 330px)" }}
-        />
-      </Card>
+      {/* Reusable Table */}
+      <ManagementTable<Product>
+        rowKey="id"
+        columns={columns}
+        dataSource={filteredProducts}
+        loading={isLoading}
+      />
 
       {/* Add / Edit Product Drawer */}
       <Drawer

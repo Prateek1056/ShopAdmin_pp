@@ -1,16 +1,20 @@
 
 import { useState } from "react";
 
-import { useGetUsers, useSaveUser } from "../../Services/user.services";
+import {
+  useDeleteUser,
+  useGetUsers,
+  useSaveUser,
+} from "../../Services/user.services";
 
 import type { UserDto, SaveUserRequest } from "../../types/users.types";
 import { Gender, UserRole } from "../../types/users.types";
+
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 
 import {
   Alert,
   Button,
-  Card,
   DatePicker,
   Drawer,
   Form,
@@ -19,119 +23,32 @@ import {
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
 } from "antd";
 
 import type { Dayjs } from "dayjs";
 import type { TableColumnsType } from "antd";
 
-type AddUserFormValues = {
+import ManagementToolbar from "../common/ManagementToolbar";
+import ManagementTable from "../common/ManagementTable";
+import dayjs from "dayjs";
+
+type UserFormValues = {
   name: string;
   email: string;
   contactNumber: string;
-  password: string;
+  password?: string;
   role: UserRole;
   gender: Gender;
-  dateofBirth: Dayjs | null;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  district: string;
-  state: string;
-  country: string;
-  pinCode: string;
+  dateofBirth?: Dayjs | null;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  country?: string;
+  pinCode?: string;
 };
-
-const deleteUser = {
-  mutate: (userId: string) => {
-    message.info(`Delete user with ID: ${userId}`);
-  },
-};
-
-const columns: TableColumnsType<UserDto> = [
-  {
-    title: "Name",
-    dataIndex: "name",
-    key: "name",
-  },
-  {
-    title: "Email",
-    dataIndex: "email",
-    key: "email",
-  },
-  {
-    title: "Phone",
-    dataIndex: "phone",
-    key: "phone",
-  },
-  {
-    title: "Role",
-    dataIndex: "role",
-    key: "role",
-    render: (role: UserDto["role"]) =>
-      role === UserRole.Admin ? (
-        <Tag
-          style={{
-            borderRadius: 4,
-            padding: "0 8px",
-            border: "1px solid #1890ff",
-          }}
-          color="blue"
-        >
-          Admin
-        </Tag>
-      ) : (
-        <Tag
-          style={{
-            borderRadius: 4,
-            padding: "0 8px",
-            border: "1px solid #52c41a",
-          }}
-          color="green"
-        >
-          User
-        </Tag>
-      ),
-  },
-  {
-    title: "Status",
-    dataIndex: "isActive",
-    key: "isActive",
-    render: (isActive: boolean) =>
-      isActive ? (
-        <Tag color="success">Active</Tag>
-      ) : (
-        <Tag color="error">Inactive</Tag>
-      ),
-  },
-  {
-    title: "Action",
-    key: "action",
-    width: 110,
-    render: (_: unknown, user: UserDto) => (
-      <Space size={4}>
-        <Button
-          type="text"
-          icon={<EditOutlined />}
-          onClick={() => message.info(`Edit user ${user.name}`)}
-        />
-        <Popconfirm
-          title="Are you sure you want to delete this user?"
-          okText="Yes"
-          cancelText="No"
-          description={`This action cannot be undone. User: ${user.name}`}
-          onConfirm={() => deleteUser.mutate(user.id)}
-        >
-          <Button
-            type="text"
-            icon={<DeleteOutlined />}
-          />
-        </Popconfirm>
-      </Space>
-    ),
-  },
-];
 
 function Users() {
   const [searchText, setSearchText] = useState("");
@@ -142,10 +59,11 @@ function Users() {
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const [form] = Form.useForm<AddUserFormValues>();
+  const [form] = Form.useForm<UserFormValues>();
 
-  // React Query hooks from user.services.ts
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const saveUserMutation = useSaveUser();
+  const deleteUserMutation = useDeleteUser();
 
   const {
     data: users = [],
@@ -168,12 +86,13 @@ function Users() {
     return matchesSearch && matchesRole;
   });
 
-  const handleAddUser = async (values: AddUserFormValues) => {
+  const handleSaveUser = async (values: UserFormValues) => {
     const userDetails: SaveUserRequest = {
+      ...(editingUserId ? { id: editingUserId } : {}),
       name: values.name,
       email: values.email,
       contactNumber: values.contactNumber,
-      password: values.password,
+      password: values.password ?? "",
       role: values.role,
 
       gender: values.gender,
@@ -193,26 +112,152 @@ function Users() {
     try {
       await saveUserMutation.mutateAsync(userDetails);
 
-      message.success("User created successfully.");
-
-      form.resetFields();
-      setIsDrawerOpen(false);
+      message.success(
+        editingUserId
+          ? "User updated successfully."
+          : "User created successfully."
+      );
+      handleDrawerClose();
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : "Failed to create user."
+        error instanceof Error ? error.message : "Failed to save user."
+      );
+    }
+  };
+
+  const handleAddUser = () => {
+    setEditingUserId(null);
+    form.resetFields();
+    setIsDrawerOpen(true);
+  };
+
+  const handleEditUser = (user: UserDto) => {
+    setEditingUserId(user.id);
+    form.resetFields();
+    form.setFieldsValue({
+      name: user.name,
+      email: user.email,
+      contactNumber: user.phone,
+      addressLine1: user.address.addressLine1,
+      addressLine2: user.address.addressLine2,
+      city: user.address.city,
+      district: user.address.district,
+      state: user.address.state,
+      country: user.address.country,
+      pinCode: user.address.pinCode,
+      role: user.role,
+      gender: user.gender,
+      dateofBirth: user.dateofBirth ? dayjs(user.dateofBirth) : null,
+    });
+    setIsDrawerOpen(true);
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    try {
+      await deleteUserMutation.mutateAsync({ id });
+      message.success("User deleted successfully.");
+    } catch (error) {
+      message.error(
+        error instanceof Error ? error.message : "Failed to delete user."
       );
     }
   };
 
   const handleDrawerClose = () => {
     setIsDrawerOpen(false);
+    setEditingUserId(null);
     form.resetFields();
   };
 
+  const columns: TableColumnsType<UserDto> = [
+    {
+      title: "Name",
+      dataIndex: "name",
+      key: "name",
+    },
+    {
+      title: "Email",
+      dataIndex: "email",
+      key: "email",
+    },
+    {
+      title: "Phone",
+      dataIndex: "phone",
+      key: "phone",
+    },
+    {
+      title: "Role",
+      dataIndex: "role",
+      key: "role",
+      render: (role: UserDto["role"]) =>
+        role === UserRole.Admin ? (
+          <Tag
+            style={{
+              borderRadius: 4,
+              padding: "0 8px",
+              border: "1px solid #1890ff",
+            }}
+            color="blue"
+          >
+            Admin
+          </Tag>
+        ) : (
+          <Tag
+            style={{
+              borderRadius: 4,
+              padding: "0 8px",
+              border: "1px solid #52c41a",
+            }}
+            color="green"
+          >
+            User
+          </Tag>
+        ),
+    },
+    {
+      title: "Status",
+      dataIndex: "isActive",
+      key: "isActive",
+      render: (isActive: boolean) =>
+        isActive ? (
+          <Tag color="success">Active</Tag>
+        ) : (
+          <Tag color="error">Inactive</Tag>
+        ),
+    },
+    {
+      title: "Action",
+      key: "action",
+      width: 110,
+      render: (_: unknown, user: UserDto) => (
+        <Space size={4}>
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            onClick={() => handleEditUser(user)}
+          />
+
+          <Popconfirm
+            title="Are you sure you want to delete this user?"
+            okText="Yes"
+            cancelText="No"
+            description={`This action cannot be undone. User: ${user.name}`}
+            onConfirm={() => handleDeleteUser(user.id)}
+          >
+            <Button
+              type="text"
+              danger
+              icon={<DeleteOutlined />}
+              loading={deleteUserMutation.isPending}
+            />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   return (
     <Space orientation="vertical" style={{ width: "100%" }}>
-      {/* <Typography.Title level={3}>User Management</Typography.Title> */}
-
       {isError && (
         <Alert
           type="error"
@@ -224,78 +269,38 @@ function Users() {
         />
       )}
 
-      <Card
-        style={{
-          borderRadius: 8,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-          border: "1px solid #bcbac5;",
-        }}
-        styles={{ body: { padding: 12 } }}
-      >
-        <Space
-          style={{
-            width: "100%",
-            justifyContent: "space-between",
-          }}
-          wrap
-        >
-          <Space wrap>
-            <Input.Search
-              placeholder="Search by name, email or phone"
-              allowClear
-              style={{ width: 300 }}
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-            />
-
-            <Button
-              type="primary"
-              icon={<span>+</span>}
-              onClick={() => setIsDrawerOpen(true)}
-            >
-              Add New User
-            </Button>
-          </Space>
-
+      {/* Reusable Toolbar */}
+      <ManagementToolbar
+        searchValue={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search by name, email or phone"
+        actionLabel="Add New User"
+        onAction={handleAddUser}
+        filter={
           <Select
             placeholder="Filter by role"
             allowClear
             style={{ width: 160 }}
             value={selectedRole}
-            onChange={(value) => setSelectedRole(value)}
+            onChange={setSelectedRole}
             options={[
               { label: "User", value: UserRole.User },
               { label: "Admin", value: UserRole.Admin },
             ]}
           />
-        </Space>
-      </Card>
+        }
+      />
 
-      <Card
-        style={{
-          borderRadius: 8,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-          border: "1px solid #bcbac5;",
-        }}
-        styles={{ body: { padding: 12 } }}
-      >
-        <Table<UserDto>
-          rowKey="id"
-          styles={{ header: { cell: { backgroundColor: "#f5f5f5" } } }}
-          columns={columns}
-          dataSource={filteredUsers}
-          loading={isLoading}
-          pagination={{
-            defaultPageSize: 10,
-            showSizeChanger: true,
-            pageSizeOptions: ["5", "10", "20", "50"],
-          }}
-          scroll={{ x: true, y: "calc(100vh - 330px)" }}
-        />
-      </Card>
+      {/* Reusable Table */}
+      <ManagementTable<UserDto>
+        rowKey="id"
+        columns={columns}
+        dataSource={filteredUsers}
+        loading={isLoading}
+      />
 
       <Drawer
-        title="Add New User"
+        title={editingUserId ? "Edit User" : "Add New User"}
         size={480}
         open={isDrawerOpen}
         onClose={handleDrawerClose}
@@ -309,7 +314,7 @@ function Users() {
               loading={saveUserMutation.isPending}
               onClick={() => form.submit()}
             >
-              Create User
+              {editingUserId ? "Update User" : "Create User"}
             </Button>
           </Space>
         }
@@ -317,7 +322,7 @@ function Users() {
         <Form
           form={form}
           layout="vertical"
-          onFinish={handleAddUser}
+          onFinish={handleSaveUser}
           initialValues={{
             role: UserRole.User,
             gender: Gender.Undefined,
@@ -355,14 +360,22 @@ function Users() {
           </Form.Item>
 
           <Form.Item
-            label="Password"
+            label={editingUserId ? "New Password (optional)" : "Password"}
             name="password"
             rules={[
-              { required: true, message: "Please enter a password." },
+              ...(!editingUserId
+                ? [{ required: true, message: "Please enter a password." }]
+                : []),
               { min: 6, message: "Password must be at least 6 characters." },
             ]}
           >
-            <Input.Password placeholder="Enter password" />
+            <Input.Password
+              placeholder={
+                editingUserId
+                  ? "Leave blank to keep the current password"
+                  : "Enter password"
+              }
+            />
           </Form.Item>
 
           <Form.Item label="Gender" name="gender">

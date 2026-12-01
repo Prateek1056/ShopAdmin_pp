@@ -1,4 +1,3 @@
-
 // Gender values from backend
 export const Gender = {
   Undefined: 0,
