@@ -17,6 +17,8 @@ namespace Net_Backend.Feature.Products.Entity
 
         public string ImageUrl { get; set; } = string.Empty;
 
+        public string ImagePublicId { get; set; } = string.Empty;
+
         public bool IsActive { get; set; } = true;
 
         public bool IsDeleted { get; set; }

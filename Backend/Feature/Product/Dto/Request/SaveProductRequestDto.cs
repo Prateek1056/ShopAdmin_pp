@@ -26,5 +26,6 @@ namespace Net_Backend.Feature.Products.Dto.Request
         public string? ImageUrl { get; set; }
 
         public bool? IsActive { get; set; }
+        public string? ImagePublicId { get; internal set; }
     }
 }

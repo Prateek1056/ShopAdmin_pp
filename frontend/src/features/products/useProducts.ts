@@ -1,18 +1,11 @@
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
   productsQueryOptions,
   productByIdQueryOptions,
 } from "./products.queries";
 
-import {
-  saveProduct,
-  deleteProduct,
-} from "./products.api";
+import { saveProduct, deleteProduct, uploadProductImage } from "./products.api";
 
 import type {
   SaveProductRequestDto,
@@ -36,8 +29,7 @@ export function useSaveProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: SaveProductRequestDto) =>
-      saveProduct(request),
+    mutationFn: (request: SaveProductRequestDto) => saveProduct(request),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -48,17 +40,25 @@ export function useSaveProduct() {
 }
 
 // POST: Delete Product
+
+// POST: Delete Product
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (request: DeleteProductRequestDto) =>
-      deleteProduct(request),
+    mutationFn: (request: DeleteProductRequestDto) => deleteProduct(request),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [queryKeys.PRODUCTS],
       });
     },
+  });
+}
+
+// POST: Upload Product Image
+export function useUploadProductImage() {
+  return useMutation({
+    mutationFn: (file: File) => uploadProductImage(file),
   });
 }

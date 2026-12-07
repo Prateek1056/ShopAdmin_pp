@@ -198,6 +198,7 @@ namespace Net_Backend.Feature.Products.Services
             product.Category = item.Category.Trim();
             product.StockQuantity = item.StockQuantity;
             product.ImageUrl = item.ImageUrl ?? string.Empty;
+            product.ImagePublicId = item.ImagePublicId ?? string.Empty;
             product.IsActive = item.IsActive ?? product.IsActive;
 
             return product;
@@ -222,7 +223,8 @@ namespace Net_Backend.Feature.Products.Services
                 Category = product.Category,
                 StockQuantity = product.StockQuantity,
                 IsActive = product.IsActive,
-                ImageUrl = product.ImageUrl
+                ImageUrl = product.ImageUrl,
+                ImagePublicId = product.ImagePublicId
             };
         }
     }

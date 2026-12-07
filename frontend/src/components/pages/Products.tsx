@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import {
@@ -15,11 +14,14 @@ import {
   Space,
   Tag,
   Typography,
+  Upload,
 } from "antd";
 
 import {
   EditOutlined,
   DeleteOutlined,
+  PlusOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 
 import type { TableColumnsType } from "antd";
@@ -28,6 +30,7 @@ import {
   useProducts,
   useSaveProduct,
   useDeleteProduct,
+  useUploadProductImage,
 } from "../../features/products/useProducts";
 
 import type {
@@ -45,41 +48,33 @@ type ProductFormValues = {
   category: string;
   stockQuantity: number;
   imageUrl?: string;
-  isActive: boolean;
+  imagePublicId?: string;
 };
 
 function Products() {
   const [searchText, setSearchText] = useState("");
 
-  const [categoryFilter, setCategoryFilter] = useState<
-    string | undefined
-  >();
+  const [categoryFilter, setCategoryFilter] = useState<string | undefined>();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const [editingProductId, setEditingProductId] = useState<
-    string | null
-  >(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   const [form] = Form.useForm<ProductFormValues>();
 
-  // React Query hooks
+  const imageUrl = Form.useWatch("imageUrl", form);
+
   const saveProductMutation = useSaveProduct();
   const deleteProductMutation = useDeleteProduct();
 
-  const {
-    data: products = [],
-    isLoading,
-    isError,
-    error,
-  } = useProducts();
+  const { data: products = [], isLoading, isError, error } = useProducts();
 
-  // Get categories dynamically from products
+  const uploadImageMutation = useUploadProductImage();
+
   const categories = Array.from(
-    new Set(products.map((product) => product.category).filter(Boolean))
+    new Set(products.map((product) => product.category).filter(Boolean)),
   );
 
-  // Search and category filtering
   const filteredProducts = products.filter((product) => {
     const search = searchText.toLowerCase();
 
@@ -88,13 +83,11 @@ function Products() {
       product.description.toLowerCase().includes(search);
 
     const matchesCategory =
-      categoryFilter === undefined ||
-      product.category === categoryFilter;
+      categoryFilter === undefined || product.category === categoryFilter;
 
     return matchesSearch && matchesCategory;
   });
 
-  // Add or Update Product
   const handleSaveProduct = async (values: ProductFormValues) => {
     const productDetails: SaveProductRequestDto = {
       ...(editingProductId && { id: editingProductId }),
@@ -104,7 +97,7 @@ function Products() {
       category: values.category,
       stockQuantity: values.stockQuantity,
       imageUrl: values.imageUrl || "",
-      isActive: values.isActive,
+      imagePublicId: values.imagePublicId || "",
     };
 
     try {
@@ -113,27 +106,53 @@ function Products() {
       message.success(
         editingProductId
           ? "Product updated successfully."
-          : "Product created successfully."
+          : "Product created successfully.",
       );
 
       handleDrawerClose();
     } catch (error) {
       message.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to save product."
+        error instanceof Error ? error.message : "Failed to save product.",
       );
     }
   };
 
-  // Open Drawer for New Product
+  const handleImageUpload = async (file: File) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      message.error("Only JPG, PNG and WEBP images are allowed.");
+      return false;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      message.error("Image size cannot exceed 5 MB.");
+      return false;
+    }
+    try {
+      const result = await uploadImageMutation.mutateAsync(file);
+
+      form.setFieldsValue({
+        imageUrl: result.url,
+        imagePublicId: result.publicId,
+      });
+
+      message.success("Product image uploaded successfully.");
+    } catch (error) {
+      message.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to upload product image.",
+      );
+    }
+
+    return false;
+  };
+
   const handleAddProduct = () => {
     setEditingProductId(null);
     form.resetFields();
 
     form.setFieldsValue({
       stockQuantity: 0,
-      isActive: true,
     });
 
     setIsDrawerOpen(true);
@@ -141,6 +160,7 @@ function Products() {
 
   // Open Drawer for Editing
   const handleEditProduct = (product: Product) => {
+  
     setEditingProductId(product.id);
 
     form.setFieldsValue({
@@ -149,14 +169,12 @@ function Products() {
       price: product.price,
       category: product.category,
       stockQuantity: product.stockQuantity,
-      imageUrl: product.imageUrl,
-      isActive: product.isActive,
+      imagePublicId: product.imagePublicId,
     });
 
     setIsDrawerOpen(true);
   };
 
-  // Delete Product
   const handleDeleteProduct = async (id: string) => {
     try {
       await deleteProductMutation.mutateAsync({ id });
@@ -164,21 +182,17 @@ function Products() {
       message.success("Product deleted successfully.");
     } catch (error) {
       message.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to delete product."
+        error instanceof Error ? error.message : "Failed to delete product.",
       );
     }
   };
 
-  // Close Drawer
   const handleDrawerClose = () => {
     setIsDrawerOpen(false);
     setEditingProductId(null);
     form.resetFields();
   };
 
-  // Table Columns
   const columns: TableColumnsType<Product> = [
     {
       title: "Image",
@@ -198,9 +212,7 @@ function Products() {
             }}
           />
         ) : (
-          <Typography.Text type="secondary">
-            No Image
-          </Typography.Text>
+          <Typography.Text type="secondary">No Image</Typography.Text>
         ),
     },
     {
@@ -209,13 +221,11 @@ function Products() {
       key: "name",
       render: (_: string, product: Product) => (
         <Space orientation="vertical" size={0}>
-          <Typography.Text strong>
-            {product.name}
-          </Typography.Text>
+          <Typography.Text strong>{product.name}</Typography.Text>
 
           <Typography.Text
             type="secondary"
-            ellipsis
+            ellipsis={{ tooltip: product.description }}
             style={{ maxWidth: 220 }}
           >
             {product.description}
@@ -232,8 +242,7 @@ function Products() {
       title: "Price",
       dataIndex: "price",
       key: "price",
-      render: (price: number) =>
-        `₹${price.toLocaleString("en-IN")}`,
+      render: (price: number) => `₹${price.toLocaleString("en-IN")}`,
     },
     {
       title: "Stock",
@@ -242,14 +251,19 @@ function Products() {
     },
     {
       title: "Status",
-      dataIndex: "isActive",
-      key: "isActive",
-      render: (isActive: boolean) =>
-        isActive ? (
-          <Tag color="success">Active</Tag>
-        ) : (
-          <Tag color="error">Inactive</Tag>
-        ),
+      dataIndex: "stockQuantity",
+      key: "status",
+      render: (stockQuantity: number) => {
+        if (stockQuantity === 0) {
+          return <Tag color="error">Out of stock</Tag>;
+        }
+
+        if (stockQuantity < 5) {
+          return <Tag color="warning">{stockQuantity} left</Tag>;
+        }
+
+        return <Tag color="success">Available</Tag>;
+      },
     },
     {
       title: "Action",
@@ -270,11 +284,7 @@ function Products() {
             cancelText="No"
             onConfirm={() => handleDeleteProduct(product.id)}
           >
-            <Button
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-            />
+            <Button type="text" danger icon={<DeleteOutlined />} />
           </Popconfirm>
         </Space>
       ),
@@ -283,21 +293,17 @@ function Products() {
 
   return (
     <Space orientation="vertical" style={{ width: "100%" }}>
-
       {isError && (
         <Alert
           type="error"
           showIcon
           message="Failed to load products"
           description={
-            error instanceof Error
-              ? error.message
-              : "Something went wrong."
+            error instanceof Error ? error.message : "Something went wrong."
           }
         />
       )}
 
-      {/* Reusable Toolbar */}
       <ManagementToolbar
         searchValue={searchText}
         onSearchChange={setSearchText}
@@ -319,7 +325,6 @@ function Products() {
         }
       />
 
-      {/* Reusable Table */}
       <ManagementTable<Product>
         rowKey="id"
         columns={columns}
@@ -327,7 +332,6 @@ function Products() {
         loading={isLoading}
       />
 
-      {/* Add / Edit Product Drawer */}
       <Drawer
         title={editingProductId ? "Edit Product" : "Add New Product"}
         size={480}
@@ -336,9 +340,7 @@ function Products() {
         destroyOnHidden
         extra={
           <Space>
-            <Button onClick={handleDrawerClose}>
-              Cancel
-            </Button>
+            <Button onClick={handleDrawerClose}>Cancel</Button>
 
             <Button
               type="primary"
@@ -356,7 +358,6 @@ function Products() {
           onFinish={handleSaveProduct}
           initialValues={{
             stockQuantity: 0,
-            isActive: true,
           }}
         >
           <Form.Item
@@ -382,10 +383,7 @@ function Products() {
               },
             ]}
           >
-            <Input.TextArea
-              rows={3}
-              placeholder="Enter product description"
-            />
+            <Input.TextArea rows={3} placeholder="Enter product description" />
           </Form.Item>
 
           <Form.Item
@@ -437,29 +435,66 @@ function Products() {
             />
           </Form.Item>
 
-          <Form.Item
-            label="Product Image URL"
-            name="imageUrl"
-          >
-            <Input placeholder="Enter image URL" />
+          <Form.Item label="Product Image">
+            <Space orientation="vertical" size={12}>
+              {imageUrl ? (
+                <Image
+                  src={imageUrl}
+                  alt="Product preview"
+                  width={140}
+                  height={120}
+                  style={{
+                    objectFit: "contain",
+                    border: "1px solid #d9d9d9",
+                    borderRadius: 8,
+                    padding: 5,
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: 140,
+                    height: 120,
+                    border: "1px dashed #d9d9d9",
+                    borderRadius: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#999",
+                  }}
+                >
+                  No Image Selected
+                </div>
+              )}
+
+              <Upload
+                accept="image/png,image/jpeg,image/webp"
+                showUploadList={false}
+                beforeUpload={handleImageUpload}
+              >
+                <Button
+                  icon={
+                    uploadImageMutation.isPending ? (
+                      <LoadingOutlined />
+                    ) : (
+                      <PlusOutlined />
+                    )
+                  }
+                  loading={uploadImageMutation.isPending}
+                  disabled={uploadImageMutation.isPending}
+                >
+                  {imageUrl ? "Change Image" : "Upload Image"}
+                </Button>
+              </Upload>
+            </Space>
           </Form.Item>
 
-          <Form.Item
-            label="Status"
-            name="isActive"
-            rules={[
-              {
-                required: true,
-                message: "Please select product status.",
-              },
-            ]}
-          >
-            <Select
-              options={[
-                { label: "Active", value: true },
-                { label: "Inactive", value: false },
-              ]}
-            />
+          <Form.Item name="imageUrl" hidden>
+            <Input />
+          </Form.Item>
+
+          <Form.Item name="imagePublicId" hidden>
+            <Input />
           </Form.Item>
         </Form>
       </Drawer>

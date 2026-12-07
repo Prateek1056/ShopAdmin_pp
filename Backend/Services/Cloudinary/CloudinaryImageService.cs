@@ -89,6 +89,59 @@ namespace Net_Backend.Services.Cloudinary
             );
         }
 
+
+        public async Task<CloudinaryImageResult> UploadProductImageAsync(
+            IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                throw new ArgumentException("Please select a product image.");
+            }
+
+            if (file.Length > MaxFileSize)
+            {
+                throw new ArgumentException(
+                    "Image size cannot exceed 5 MB."
+                );
+            }
+
+            if (!AllowedContentTypes.Contains(file.ContentType))
+            {
+                throw new ArgumentException(
+                    "Only JPG, PNG and WEBP images are allowed."
+                );
+            }
+
+            var publicId = $"product_{Guid.NewGuid():N}";
+
+            await using var stream = file.OpenReadStream();
+
+            var uploadParams = new ImageUploadParams
+            {
+                File = new FileDescription(file.FileName, stream),
+                Folder = "shopadmin/product-images",
+                PublicId = publicId,
+                Transformation = new Transformation()
+                    .Quality("auto")
+                    .FetchFormat("auto")
+            };
+
+            var result = await _cloudinary.UploadAsync(uploadParams);
+
+            if (result.Error != null)
+            {
+                throw new InvalidOperationException(
+                    result.Error.Message
+                );
+            }
+
+            return new CloudinaryImageResult(
+                result.SecureUrl.ToString(),
+                result.PublicId
+            );
+        }
+
+
         public async Task DeleteImageAsync(string publicId)
         {
             if (string.IsNullOrWhiteSpace(publicId))
@@ -107,5 +160,7 @@ namespace Net_Backend.Services.Cloudinary
                 );
             }
         }
+
+
     }
 }

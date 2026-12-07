@@ -7,6 +7,12 @@ export interface Product {
   stockQuantity: number;
   isActive: boolean;
   imageUrl: string;
+  imagePublicId: string;
+}
+
+export interface CloudinaryImageResult {
+  url: string;
+  publicId: string;
 }
 
 export interface ApiResponse<T> {
@@ -27,6 +33,7 @@ export interface SaveProductRequestDto {
   stockQuantity: number;
   imageUrl?: string;
   isActive?: boolean;
+  imagePublicId?: string;
 }
 
 export interface DeleteProductRequestDto {
