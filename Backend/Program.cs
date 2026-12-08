@@ -12,6 +12,7 @@ using Net_Backend.Services.Authentication;
 using System.Text;
 using Net_Backend.Feature.Auth.Entity;
 using Net_Backend.Services.Cloudinary;
+using Net_Backend.Feature.Orders.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +62,7 @@ builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<ProductServices>();
+builder.Services.AddScoped<OrderServices>();
 builder.Services.AddScoped<CloudinaryImageService>();
 
 builder.Services

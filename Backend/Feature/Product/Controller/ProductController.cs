@@ -94,7 +94,7 @@ namespace Net_Backend.Feature.Products.Controller
         [HttpPost("UploadImage")]
         [Consumes("multipart/form-data")]
         public async Task<ApiResponse<CloudinaryImageResult>> UploadImage(
-            [FromForm] IFormFile? file)
+    IFormFile? file)
         {
             var response = new ApiResponse<CloudinaryImageResult>();
 

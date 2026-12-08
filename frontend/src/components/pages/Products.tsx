@@ -156,7 +156,7 @@ function Products() {
     });
 
     setIsDrawerOpen(true);
-  };
+  };  
 
   // Open Drawer for Editing
   const handleEditProduct = (product: Product) => {
