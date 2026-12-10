@@ -1,13 +1,16 @@
 
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 using Net_Backend.Feature.Orders.Entity;
 
 namespace Net_Backend.Feature.Orders.Dto.Response
 {
     public class OrderDto
     {
-        public string Id { get; set; } = string.Empty;
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; } 
 
-        public string UserId { get; set; } = string.Empty;
+        public string UserId { get; set; } 
 
         public string CustomerName { get; set; } = string.Empty;
 

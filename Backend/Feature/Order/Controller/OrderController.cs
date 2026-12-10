@@ -48,11 +48,10 @@ namespace Net_Backend.Feature.Orders.Controller
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Create Order Error: {ex}");
-
-                return response.ErrorResponse(
-                    "An unexpected error occurred while creating the order.");
+                response.AddError(ex.Message);
             }
+
+            return response;
         }
 
         [HttpGet("MyOrders")]
@@ -91,11 +90,9 @@ namespace Net_Backend.Feature.Orders.Controller
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Update Order Status Error: {ex}");
-
-                return response.ErrorResponse(
-                    "An unexpected error occurred while updating the order status.");
+                response.AddError(ex.Message);
             }
+            return response;
         }
     }
 }
