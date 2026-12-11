@@ -1,7 +1,5 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Bson;
 using Net_Backend.Common;
 using Net_Backend.Data;
 using Net_Backend.Feature.ApplicationUser.Model;
@@ -14,6 +12,7 @@ namespace Net_Backend.Feature.Orders.Controller
 {
     [Route("api/Orders")]
     [Authorize]
+    [ApiController]
     public class OrderController : ApiControllerBase
     {
         private readonly OrderServices _orderServices;
@@ -29,29 +28,9 @@ namespace Net_Backend.Feature.Orders.Controller
         [HttpPost("Create")]
         [Authorize(Roles = nameof(UserRole.User))]
         public async Task<ApiResponse<OrderDto>> Create(
-            [FromBody] CreateOrderRequestDto? item)
+            [FromBody] CreateOrderRequestDto item)
         {
-            var response = new ApiResponse<OrderDto>();
-
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
-
-                if (item == null)
-                    return response.ErrorResponse("Invalid order data.");
-
-                if (!ObjectId.TryParse(item.ProductId, out _))
-                    return response.ErrorResponse("Invalid product ID.");
-
-                return await _orderServices.CreateAsync(item);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
-
-            return response;
+            return await _orderServices.CreateAsync(item);
         }
 
         [HttpGet("MyOrders")]
@@ -71,28 +50,9 @@ namespace Net_Backend.Feature.Orders.Controller
         [HttpPost("UpdateStatus")]
         [Authorize(Roles = nameof(UserRole.Admin))]
         public async Task<ApiResponse<bool>> UpdateStatus(
-            [FromBody] UpdateOrderStatusRequestDto? item)
+            [FromBody] UpdateOrderStatusRequestDto item)
         {
-            var response = new ApiResponse<bool>();
-
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
-
-                if (item == null)
-                    return response.ErrorResponse("Invalid order data.");
-
-                if (!ObjectId.TryParse(item.OrderId, out _))
-                    return response.ErrorResponse("Invalid order ID.");
-
-                return await _orderServices.UpdateStatusAsync(item);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
-            return response;
+            return await _orderServices.UpdateStatusAsync(item);
         }
     }
 }

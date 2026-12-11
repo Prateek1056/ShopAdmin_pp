@@ -7,22 +7,24 @@ using Net_Backend.Feature.ApplicationUser.Model;
 using Net_Backend.Feature.Products.Dto.Request;
 using Net_Backend.Feature.Products.Dto.Response;
 using Net_Backend.Feature.Products.Services;
-using Net_Backend.Utilities;
 using Net_Backend.Services.Cloudinary;
+using Net_Backend.Utilities;
 
 namespace Net_Backend.Feature.Products.Controller
 {
     [Route("api/Product")]
     [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApiController]
     public class ProductController : ApiControllerBase
     {
         private readonly ProductServices _productServices;
         private readonly CloudinaryImageService _cloudinaryImageService;
+
         public ProductController(
-     DBConfiguration dbConfig,
-     ProductServices productServices,
-     CloudinaryImageService cloudinaryImageService)
-     : base(dbConfig)
+            DBConfiguration dbConfig,
+            ProductServices productServices,
+            CloudinaryImageService cloudinaryImageService)
+            : base(dbConfig)
         {
             _productServices = productServices;
             _cloudinaryImageService = cloudinaryImageService;
@@ -52,41 +54,16 @@ namespace Net_Backend.Feature.Products.Controller
         // CREATE OR UPDATE PRODUCT
         [HttpPost("Save")]
         public async Task<ApiResponse<bool>> Save(
-            [FromBody] SaveProductRequestDto? item)
+            [FromBody] SaveProductRequestDto item)
         {
-            var response = new ApiResponse<bool>();
-
-            if (!ValidateModelState(response))
-                return response;
-
-            if (item == null)
-                return response.ErrorResponse("Invalid product data.");
-
-            if (!string.IsNullOrWhiteSpace(item.Id) &&
-                !ObjectId.TryParse(item.Id, out _))
-            {
-                return response.ErrorResponse("Invalid product ID.");
-            }
-
             return await _productServices.SaveAsync(item);
         }
 
         // SOFT DELETE PRODUCT
         [HttpPost("Delete")]
         public async Task<ApiResponse<bool>> Delete(
-            [FromBody] DeleteProductRequestDto? item)
+            [FromBody] DeleteProductRequestDto item)
         {
-            var response = new ApiResponse<bool>();
-
-            if (!ValidateModelState(response))
-                return response;
-
-            if (item == null)
-                return response.ErrorResponse("Invalid product data.");
-
-            if (!ObjectId.TryParse(item.Id, out _))
-                return response.ErrorResponse("Invalid product ID.");
-
             return await _productServices.DeleteAsync(item.Id);
         }
 
@@ -94,7 +71,7 @@ namespace Net_Backend.Feature.Products.Controller
         [HttpPost("UploadImage")]
         [Consumes("multipart/form-data")]
         public async Task<ApiResponse<CloudinaryImageResult>> UploadImage(
-    IFormFile? file)
+            IFormFile? file)
         {
             var response = new ApiResponse<CloudinaryImageResult>();
 

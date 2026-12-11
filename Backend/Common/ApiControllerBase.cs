@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Net_Backend.Data;
-using Net_Backend.Utilities;
 
 namespace Net_Backend.Common
 {
@@ -11,17 +10,6 @@ namespace Net_Backend.Common
         protected ApiControllerBase(DBConfiguration dbConfig)
         {
             _dbConfig = dbConfig;
-        }
-
-        protected bool ValidateModelState<T>(ApiResponse<T> response)
-        {
-            if (ModelState.IsValid)
-                return true;
-
-            foreach (var error in ModelState.Values.SelectMany(x => x.Errors))
-                response.AddError(error.ErrorMessage);
-
-            return false;
         }
 
         protected string? GetIpAddress()

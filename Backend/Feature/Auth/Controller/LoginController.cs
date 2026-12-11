@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Net_Backend.Common;
 using Net_Backend.Data;
@@ -50,9 +50,6 @@ namespace Net_Backend.Feature.Auth.Controller
 
             try
             {
-                if (!ValidateModelState(response))
-                    return response;
-
                 var loginResponse = await _loginService.Login(item);
 
                 if (!loginResponse.Success ||

@@ -69,24 +69,7 @@ namespace Net_Backend.Feature.ApplicationUser.Controller
         public async Task<ApiResponse<bool>> Save(
             [FromBody] SaveUserRequest item)
         {
-            var response = new ApiResponse<bool>();
-
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
-
-                if (item == null)
-                    return response.ErrorResponse("Invalid user data.");
-
-                response = await _userService.SaveAsync(item);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
-
-            return response;
+            return await _userService.SaveAsync(item);
         }
 
         // SOFT DELETE USER
@@ -94,21 +77,7 @@ namespace Net_Backend.Feature.ApplicationUser.Controller
         public async Task<ApiResponse<bool>> Delete(
             [FromBody] DeleteUserRequest item)
         {
-            var response = new ApiResponse<bool>();
-
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
-
-                response = await _userService.DeleteAsync(item.Id);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
-
-            return response;
+            return await _userService.DeleteAsync(item.Id);
         }
     }
 }

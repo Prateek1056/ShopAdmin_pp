@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Net_Backend.Common;
 using Net_Backend.Data;
 using Net_Backend.Feature.Auth.DTO.Request;
@@ -28,21 +28,7 @@ namespace Net_Backend.Feature.Auth.Controller
         public async Task<ApiResponse<bool>> Register(
             [FromBody] RegisterRequestDto item)
         {
-            var response = new ApiResponse<bool>();
-
-            try
-            {
-                if (!ValidateModelState(response))
-                    return response;
-
-                response = await _registerService.RegisterUser(item);
-            }
-            catch (Exception ex)
-            {
-                response.AddError(ex.Message);
-            }
-
-            return response;
+            return await _registerService.RegisterUser(item);
         }
     }
 }
