@@ -30,7 +30,7 @@ namespace Net_Backend.Feature.Orders.Services
         public async Task<ApiResponse<OrderDto>> CreateAsync(
             CreateOrderRequestDto item)
         {
-            var response = new ApiResponse<OrderDto>();
+            ApiResponse<OrderDto> response = new();
 
             string? productId = null;
             int reservedQuantity = 0;
@@ -254,7 +254,7 @@ namespace Net_Backend.Feature.Orders.Services
                     return response.ErrorResponse("Invalid order ID.");
                 }
 
-                if (!Enum.IsDefined(typeof(OrderStatus), item.Status))
+                if (item.Status == OrderStatus.Undefined)
                     return response.ErrorResponse("Invalid order status.");
 
                 var order = await _orderDB.GetAsync(item.OrderId);

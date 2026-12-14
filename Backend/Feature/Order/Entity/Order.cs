@@ -11,6 +11,7 @@ namespace Net_Backend.Feature.Orders.Entity
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum OrderStatus
     {
+        Undefined = 0,
         Pending = 1,
         Confirmed = 2,
         Processing = 3,

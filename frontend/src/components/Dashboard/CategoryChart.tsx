@@ -118,3 +118,4 @@ function CategoryChart() {
 }
 
 export default CategoryChart;
+

@@ -71,9 +71,7 @@ function AdminProducts() {
 
   const uploadImageMutation = useUploadProductImage();
 
-  const categories = Array.from(
-    new Set(products.map((product) => product.category).filter(Boolean)),
-  );
+  const categories = ["Electronics", "Home Decor", "Apparel", "Accessories"];
 
   const filteredProducts = products.filter((product) => {
     const search = searchText.toLowerCase();
@@ -156,11 +154,10 @@ function AdminProducts() {
     });
 
     setIsDrawerOpen(true);
-  };  
+  };
 
   // Open Drawer for Editing
   const handleEditProduct = (product: Product) => {
-  
     setEditingProductId(product.id);
 
     form.setFieldsValue({
@@ -392,11 +389,17 @@ function AdminProducts() {
             rules={[
               {
                 required: true,
-                message: "Please enter product category.",
+                message: "Please select a product category.",
               },
             ]}
           >
-            <Input placeholder="Enter category" />
+            <Select
+              placeholder="Select product category"
+              options={categories.map((category) => ({
+                label: category,
+                value: category,
+              }))}
+            />
           </Form.Item>
 
           <Form.Item

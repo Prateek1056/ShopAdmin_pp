@@ -24,12 +24,14 @@ namespace Net_Backend.Feature.Products.Validators
                 .WithMessage("Price must be between 0.01 and 999999999.");
 
             RuleFor(x => x.Category)
-                .NotEmpty().WithMessage("Category is required.")
-                .MaximumLength(100).WithMessage("Category must not exceed 100 characters.");
-
+            .Must(category => new[]
+            {
+                "Electronics" , "Home Decor" , "Apparel" , "Accessories"
+                }.Contains(category))
+                .WithMessage("Please select a valid product category.");
             RuleFor(x => x.StockQuantity)
-                .GreaterThanOrEqualTo(0)
-                .WithMessage("Stock quantity cannot be negative.");
+           .GreaterThanOrEqualTo(0)
+           .WithMessage("Stock quantity cannot be negative.");
         }
     }
 }
